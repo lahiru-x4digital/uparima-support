@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { getErrorMessage } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
-import { useCan, useIsSuperAdmin, useMe, useStaff } from "@/lib/hooks/use-desk";
+import { useAllStaff, useCan, useIsSuperAdmin, useMe, useStaff } from "@/lib/hooks/use-desk";
 import { ticketKeys } from "@/lib/hooks/query-keys";
 import { bulkCloseTickets, listTickets } from "@/lib/services/tickets.service";
 import { cn } from "@/lib/utils";
@@ -41,6 +41,9 @@ export function MyTickets() {
   const { data: me } = useMe();
   const isSuperAdmin = useIsSuperAdmin();
   const { data: staff } = useStaff();
+  // Active + deactivated, just to resolve the viewed agent's name even if they were
+  // deactivated after this ticket list was last theirs.
+  const { data: allStaff } = useAllStaff();
   const qc = useQueryClient();
   const [age, setAge] = useState<(typeof AGE_FILTERS)[number]["key"]>("all");
   const [page, setPage] = useState(1);
@@ -49,7 +52,7 @@ export function MyTickets() {
   const [assigneeId, setAssigneeId] = useState<number | null>(null);
 
   const viewingOther = assigneeId !== null && assigneeId !== me?.id;
-  const assigneeName = viewingOther ? (staff?.find((s) => s.id === assigneeId)?.name ?? `User #${assigneeId}`) : null;
+  const assigneeName = viewingOther ? ((allStaff ?? staff)?.find((s) => s.id === assigneeId)?.name ?? `User #${assigneeId}`) : null;
   const canClose = useCan("support-ticket.update") && !viewingOther;
 
   const olderThanHours = AGE_FILTERS.find((f) => f.key === age)?.hours;

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { getRide } from "@/lib/services/lookup.service";
-import { getMe, listStaff } from "@/lib/services/support-desk.service";
+import { getMe, listAllStaff, listStaff } from "@/lib/services/support-desk.service";
 import { deskKeys, rideKeys } from "./query-keys";
 
 /** The signed-in agent and their permissions. */
@@ -46,6 +46,14 @@ export function useCanViewDrivers(): { any: boolean; pendingOnly: boolean } {
 export function useStaff() {
   const { user } = useAuth();
   return useQuery({ queryKey: deskKeys.staff, queryFn: listStaff, enabled: !!user, staleTime: 5 * 60_000 });
+}
+
+/** Active and deactivated staff, to resolve a ticket's existing assignee name even after
+ * that agent was deactivated. Use this (not useStaff) wherever staff data feeds name lookup
+ * rather than the "Assign to" dropdown, which must stay active-only. */
+export function useAllStaff() {
+  const { user } = useAuth();
+  return useQuery({ queryKey: deskKeys.allStaff, queryFn: listAllStaff, enabled: !!user, staleTime: 5 * 60_000 });
 }
 
 export function useRide(id: string | null) {

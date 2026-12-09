@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useConvertBotChatToTicket, useReplyToBotChat, useVoiceReplyToBotChat } from "@/lib/hooks/use-bot-chat-actions";
 import { useBotChatList, useBotChatThread } from "@/lib/hooks/use-bot-chats";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { useCan, useIsSuperAdmin, useMe, useStaff } from "@/lib/hooks/use-desk";
+import { useAllStaff, useCan, useIsSuperAdmin, useMe, useStaff } from "@/lib/hooks/use-desk";
 import { useAssign, useMarkContacted, useReply, useUpdatePriority, useUpdateStatus, useVoiceReply } from "@/lib/hooks/use-ticket-actions";
 import { botChatKeys, ticketKeys } from "@/lib/hooks/query-keys";
 import { flattenRows, useAgentTicketCounts, useTogglePin, useTicketCount, useTicketDetail, useTicketList } from "@/lib/hooks/use-tickets";
@@ -73,8 +73,12 @@ export function TicketWorkspace({ filters: given, onFiltersChange, view = "all",
   const [mobilePane, setMobilePane] = useState<"list" | "chat">(() => (ticketFromUrl() ? "chat" : "list"));
 
   const { data: me } = useMe();
+  // Active staff for the "Assign to" dropdown; all staff (active + deactivated) to resolve
+  // a ticket's existing assignee name, since a deactivated agent can still own old tickets.
   const { data: staffData } = useStaff();
+  const { data: allStaffData } = useAllStaff();
   const staff = staffData ?? NO_STAFF;
+  const allStaff = allStaffData ?? staff;
   const canReplyPerm = useCan("support-ticket-reply.create");
   const canUpdate = useCan("support-ticket.update");
   const canSeeEmail = useCan("email-account.view");
@@ -108,7 +112,7 @@ export function TicketWorkspace({ filters: given, onFiltersChange, view = "all",
   const rows = useMemo(() => flattenRows(list.data), [list.data]);
   const botRows = useMemo(() => botList.data?.pages.flatMap((p) => p.data) ?? [], [botList.data]);
 
-  const ticketConversations = useMemo(() => rows.map((r) => rowToConversation(r, staff, new Date(), myId)), [rows, staff, myId]);
+  const ticketConversations = useMemo(() => rows.map((r) => rowToConversation(r, allStaff, new Date(), myId)), [rows, allStaff, myId]);
   const allBotConversations = useMemo(() => botRows.map((r) => botChatRowToConversation(r)), [botRows]);
 
   const merged = useMemo(() => {
@@ -160,9 +164,9 @@ export function TicketWorkspace({ filters: given, onFiltersChange, view = "all",
       return allBotConversations.find((c) => c.id === activeId) ?? null;
     }
     const row = rows.find((r) => r.id === activeId);
-    if (detail.data) return detailToConversation(detail.data, row, staff);
+    if (detail.data) return detailToConversation(detail.data, row, allStaff);
     return ticketConversations.find((c) => c.id === activeId) ?? null;
-  }, [activeId, activeBotRef, botThread.data, allBotConversations, rows, detail.data, ticketConversations, staff]);
+  }, [activeId, activeBotRef, botThread.data, allBotConversations, rows, detail.data, ticketConversations, allStaff]);
 
   // A ticket I had was just moved to someone else (support:unassigned): while I am looking at it,
   // warn before another reply goes out, unless I choose to reply anyway.

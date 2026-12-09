@@ -16,6 +16,7 @@ export const ticketKeys = {
 export const deskKeys = {
   me: ["desk", "me"] as const,
   staff: ["desk", "staff"] as const,
+  allStaff: ["desk", "staff", "all"] as const,
   routing: ["desk", "routing"] as const,
 };
 
